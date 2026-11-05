@@ -53,6 +53,22 @@ export type Voucher = {
     voucher_status: boolean;
 };
 
+export type VoucherClaimSummary = {
+    voucher_id: string;
+    voucher_name: string;
+    vendor_name: string | null;
+    total_claims: number;
+    total_redemptions: number;
+};
+
+export type VoucherClaimUser = {
+    first_name: string | null;
+    last_name: string | null;
+    contact_no: string | null;
+    email: string | null;
+    age: number | null;
+};
+
 export type Discount = {
     discount_id: string;
     discount_code: string;
@@ -616,6 +632,8 @@ export interface TableOptions {
     showFilters?: boolean;
     showPagination?: boolean;
     defaultPageSize?: number;
+    /** Extra query params merged into every request (e.g. a month/year period). */
+    extraParams?: Record<string, any>;
 }
 
 export interface PaginationMeta {

@@ -39,6 +39,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserInterestListController;
 use App\Http\Controllers\VendorsController;
 use App\Http\Controllers\VouchersController;
+use App\Http\Controllers\VoucherClaimsController;
 use App\Http\Controllers\LucyDrawEntriesController;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
@@ -103,6 +104,13 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/vouchers/create', [VouchersController::class, 'store'])->name('vouchers.store');
     Route::get('/vouchers/{voucher}', [VouchersController::class, 'edit'])->name('vouchers.edit');
     Route::put('/vouchers/{voucher}', [VouchersController::class, 'update'])->name('vouchers.update');
+
+    // Vouchers > Claims & Redemptions
+    Route::get('/voucher-claims', [VoucherClaimsController::class, 'index'])->name('voucher-claims.index');
+    Route::get('/voucher-claims/all', [VoucherClaimsController::class, 'showAll'])->name('voucher-claims.all');
+    Route::get('/voucher-claims/{voucher}', [VoucherClaimsController::class, 'show'])->name('voucher-claims.show');
+    Route::get('/voucher-claims/{voucher}/claims', [VoucherClaimsController::class, 'claims'])->name('voucher-claims.claims');
+    Route::get('/voucher-claims/{voucher}/redemptions', [VoucherClaimsController::class, 'redemptions'])->name('voucher-claims.redemptions');
 
     // Lucky Draw
     Route::get('/lucky-draw/sessions', [LucyDrawEntriesController::class, 'sessionsPage'])->name('lucky_draw.sessions');

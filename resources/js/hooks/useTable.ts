@@ -17,6 +17,7 @@ export function useTable<T>(
         showFilters = true,
         showPagination = true,
         defaultPageSize = 10,
+        extraParams,
     } = options;
 
     const [data, setData] = useState<T[]>([]);
@@ -36,6 +37,7 @@ export function useTable<T>(
             setLoading(true);
 
             const params: any = {
+                ...extraParams,
                 page: pagination.pageIndex + 1,
                 per_page: pagination.pageSize,
             };
@@ -73,9 +75,22 @@ export function useTable<T>(
         }
     };
 
+    // Extra params (e.g. the month/year period) change the result set, so go back to page 1.
+    useEffect(() => {
+        setPagination((current) =>
+            current.pageIndex === 0 ? current : { ...current, pageIndex: 0 },
+        );
+    }, [JSON.stringify(extraParams ?? {})]);
+
     useEffect(() => {
         fetchData();
-    }, [search, filters, sorting, pagination]);
+    }, [
+        search,
+        filters,
+        sorting,
+        pagination,
+        JSON.stringify(extraParams ?? {}),
+    ]);
 
     return {
         columns,

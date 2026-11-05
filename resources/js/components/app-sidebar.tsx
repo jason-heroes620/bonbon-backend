@@ -63,6 +63,10 @@ const allItems: {
                 title: "All Vouchers",
                 url: "/vouchers",
             },
+            {
+                title: "Claims & Redemptions",
+                url: "/voucher-claims",
+            },
         ],
     },
     {
@@ -283,7 +287,10 @@ export function AppSidebar() {
                             ...item,
                             items: item.items.map((sub) => ({
                                 ...sub,
-                                title: "My Vouchers",
+                                title:
+                                    sub.url === "/vouchers"
+                                        ? "My Vouchers"
+                                        : sub.title,
                             })),
                         };
                     }
