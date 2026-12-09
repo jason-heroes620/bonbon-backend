@@ -1,31 +1,40 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\CompartmentStocksController;
 use App\Http\Controllers\Api\CartController;
+use App\Http\Controllers\Api\CompartmentStocksController;
+use App\Http\Controllers\Api\DeliveryPurchasesController;
+use App\Http\Controllers\Api\DigitalDeliveriesController;
 use App\Http\Controllers\Api\DiscountController;
 use App\Http\Controllers\Api\EventCheckInController;
 use App\Http\Controllers\Api\EventRsvpController;
-use App\Http\Controllers\Api\SocialAuthController;
 use App\Http\Controllers\Api\EventsController;
+use App\Http\Controllers\Api\FavoritesController;
 use App\Http\Controllers\Api\GalleryController;
 use App\Http\Controllers\Api\LDAuthController;
 use App\Http\Controllers\Api\MembershipController;
+use App\Http\Controllers\Api\MerchantReviewsController;
+use App\Http\Controllers\Api\MerchantStockController;
+use App\Http\Controllers\Api\MerchantTransferController;
+use App\Http\Controllers\Api\NotificationsController;
 use App\Http\Controllers\Api\PaymentController;
-use App\Http\Controllers\Api\PurchasePickupController;
-use App\Http\Controllers\Api\DeliveryPurchasesController;
 use App\Http\Controllers\Api\ProductPricingTiersController;
 use App\Http\Controllers\Api\ProductsController;
+use App\Http\Controllers\Api\PurchasePickupController;
 use App\Http\Controllers\Api\PushTokensController;
 use App\Http\Controllers\Api\RacksController;
-use App\Http\Controllers\Api\VendorsController;
-use App\Http\Controllers\Api\VouchersController;
-use App\Http\Controllers\Api\NotificationsController;
-use App\Http\Controllers\Api\UserInterestListController;
-use App\Http\Controllers\Api\UserPetsController;
-use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\ReferralController;
 use App\Http\Controllers\Api\RegisterLuckyDrawController;
+use App\Http\Controllers\Api\ReviewMediaController;
+use App\Http\Controllers\Api\ReviewsController;
+use App\Http\Controllers\Api\ServiceBookingsController as ApiServiceBookingsController;
+use App\Http\Controllers\Api\ServicesController;
+use App\Http\Controllers\Api\SocialAuthController;
+use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\UserInterestListController;
+use App\Http\Controllers\Api\UserPetsController;
+use App\Http\Controllers\Api\VendorsController;
+use App\Http\Controllers\Api\VouchersController;
 use App\Http\Controllers\UserAddressesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -50,6 +59,12 @@ Route::middleware(['auth:sanctum'])->group(
         // My Gallery
         Route::get('/me/gallery', [GalleryController::class, 'index']);
         Route::get('/me/gallery/{gallery_image_id}/download', [GalleryController::class, 'download']);
+
+        // Favorites (wishlist)
+        Route::get('/favorites', [FavoritesController::class, 'index']);
+        Route::get('/favorites/{product_id}', [FavoritesController::class, 'show']);
+        Route::post('/favorites', [FavoritesController::class, 'store']);
+        Route::delete('/favorites/{product_id}', [FavoritesController::class, 'destroy']);
 
         // notifications
         Route::get('/notifications', [NotificationsController::class, 'notifications']);
@@ -87,6 +102,15 @@ Route::middleware(['auth:sanctum'])->group(
         Route::get('/my-delivery-orders/{order_id}', [DeliveryPurchasesController::class, 'show']);
         Route::post('/my-delivery-orders/{order_id}/received', [DeliveryPurchasesController::class, 'markReceived']);
         Route::get('/my-delivery-orders/{order_id}/tracking', [DeliveryPurchasesController::class, 'tracking']);
+
+        // Digital deliveries (entitlements)
+        Route::get('/digital/{entitlement_id}', [DigitalDeliveriesController::class, 'show']);
+        Route::post('/digital/{entitlement_id}/download', [DigitalDeliveriesController::class, 'download']);
+        Route::get('/my-digital-entitlements', [DigitalDeliveriesController::class, 'index']);
+
+        // My Service Bookings (tab)
+        Route::get('/my-service-bookings', [ApiServiceBookingsController::class, 'index']);
+        Route::get('/my-service-bookings/{booking_id}', [ApiServiceBookingsController::class, 'show']);
 
         // Payment
         Route::post('/pricing/quote', [PaymentController::class, 'quotePricing']);
@@ -174,6 +198,12 @@ Route::middleware(['auth:sanctum'])->group(
         );
         Route::post('/merchant/pickups/validate', [PurchasePickupController::class, 'validateQr']);
         Route::post('/merchant/pickups/{order_pickup_id}/confirm', [PurchasePickupController::class, 'confirm']);
+        Route::post('/merchant/stock/resolve', [MerchantStockController::class, 'resolve'])->name('api.merchant.stock.resolve');
+        Route::post('/merchant/stock/fulfill', [MerchantStockController::class, 'fulfill'])->name('api.merchant.stock.fulfill');
+        Route::get('/merchant/stock/lots', [MerchantStockController::class, 'lots'])->name('api.merchant.stock.lots');
+        Route::post('/merchant/transfers/validate', [MerchantTransferController::class, 'validateQr'])->name('api.merchant.transfers.validate');
+        Route::post('/merchant/transfers/{stock_transfer_id}/confirm', [MerchantTransferController::class, 'confirm'])->name('api.merchant.transfers.confirm');
+        Route::get('/merchant/transfers', [MerchantTransferController::class, 'index'])->name('api.merchant.transfers.index');
         Route::get(
             '/rack-owner/compartment-stock-transactions',
             [CompartmentStocksController::class, 'history']
@@ -190,6 +220,21 @@ Route::middleware(['auth:sanctum'])->group(
             '/admin/compartment-stock-products/purchase',
             [CompartmentStocksController::class, 'adminRecordPurchase']
         );
+
+        // Reviews (consumer)
+        Route::get('/reviews/form-schema', [ReviewsController::class, 'formSchema'])->name('api.reviews.form_schema');
+        Route::get('/reviews/reviewables', [ReviewsController::class, 'reviewables'])->name('api.reviews.reviewables');
+        Route::get('/reviews/mine', [ReviewsController::class, 'mine'])->name('api.reviews.mine');
+        Route::post('/reviews', [ReviewsController::class, 'store'])->name('api.reviews.store');
+        Route::patch('/reviews/{review}', [ReviewsController::class, 'update'])->name('api.reviews.update');
+        Route::post('/reviews/{review}/outcome', [ReviewsController::class, 'outcome'])->name('api.reviews.outcome');
+        Route::post('/reviews/media', [ReviewMediaController::class, 'store'])
+            ->middleware('throttle:30,1')
+            ->name('api.reviews.media');
+
+        // Reviews (merchant)
+        Route::get('/merchant/reviews', [MerchantReviewsController::class, 'index'])->name('api.merchant.reviews.index');
+        Route::post('/merchant/reviews/{review}/reply', [MerchantReviewsController::class, 'reply'])->name('api.merchant.reviews.reply');
     }
 );
 
@@ -215,6 +260,11 @@ Route::middleware('guest')->group(
         Route::get('/products/{product_id}', [ProductsController::class, 'show']);
         Route::get('/product-categories', [ProductsController::class, 'categories']);
 
+        // Services (separate read path from Shop; see ARCH R-10)
+        Route::get('/services', [ServicesController::class, 'index']);
+        Route::get('/services/{product_id}', [ServicesController::class, 'show']);
+        Route::get('/services/{product_id}/availability', [ServicesController::class, 'availability']);
+
         Route::post('/registration/{event_id}/rsvp/start', [EventRsvpController::class, 'startRegistration']);
         Route::post('/registration/{event_id}/rsvp/answers', [EventRsvpController::class, 'submitRegistrationAnswers']);
     }
@@ -230,7 +280,6 @@ Route::post('/auth/apple', [SocialAuthController::class, 'apple']);
 Route::post('/lucky-draw/login', [LDAuthController::class, 'login'])->middleware('throttle:10,1');
 Route::post('/event-check-in/login', [EventCheckInController::class, 'login'])->middleware('throttle:10,1');
 
-
 // User Interest List
 // Route::post('/user-interest-list/register', [UserInterestListController::class, 'registerInterestList']);
 Route::post('/user-interest-list/register', [UserInterestListController::class, 'registerInterestList'])
@@ -244,16 +293,19 @@ Route::post('/payments/frontend-callback', function (Request $request) {
     $userAgent = $request->header('User-Agent');
 
     if ($request->has('Xfield1') && $request->Xfield1 === 'Events') {
-        return redirect()->away("https://events.bonbon.com.my/api/payments/" . $request->RefNo);
+        return redirect()->away('https://events.bonbon.com.my/api/payments/'.$request->RefNo);
     }
     if ($request->has('Xfield1') && $request->Xfield1 === 'Contracts') {
-        return redirect()->away("https://merchant.bonbon.com.my/contracts/payment-return/" . $request->RefNo . "?status=" . $status);
+        return redirect()->away('https://merchant.bonbon.com.my/contracts/payment-return/'.$request->RefNo.'?status='.$status);
+    }
+    if ($request->has('Xfield1') && $request->Xfield1 === 'Registrations') {
+        return redirect()->away('https://event-registrations.bonbon.com.my/payment-return/'.$request->RefNo.'?status='.$status);
     }
 
-    Log::info('User-Agent: ' . $userAgent);
-    $appUrl = ($status == "1")
-        ? "bonbon://payment-success/" . urlencode($request->RefNo)
-        : "bonbon://payment-failed/" . urlencode($request->RefNo);
+    Log::info('User-Agent: '.$userAgent);
+    $appUrl = ($status == '1')
+        ? 'bonbon://payment-success/'.urlencode($request->RefNo)
+        : 'bonbon://payment-failed/'.urlencode($request->RefNo);
 
     // Return a view instead of a redirect
     return view('payment_redirect', ['appUrl' => $appUrl]);
@@ -263,5 +315,8 @@ Route::post('/payments/frontend-callback', function (Request $request) {
 //     return view('payment_redirect', ['appUrl' => 'bonbon://payment-success/123-45']);
 // });
 
-
 Route::get('/orders/{refNo}', [PaymentController::class, 'orderDetail']);
+
+// Public reviews (approved only)
+Route::get('/reviews/summary', [ReviewsController::class, 'summary'])->name('api.reviews.summary');
+Route::get('/reviews', [ReviewsController::class, 'index'])->name('api.reviews.index');
